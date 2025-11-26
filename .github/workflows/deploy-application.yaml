@@ -1,0 +1,52 @@
+name: deploy-application
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+    - '**/*.gitattributes'
+    - '**/*.gitignore'
+    - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: [self-hosted, docker-runner]
+    steps:
+      - name: Build
+        run: echo "I'm totally building your application!"
+  
+  deploy-qa:
+    runs-on: [self-hosted, docker-runner]
+    needs: [ build ]
+    steps:
+      - name: Deploy to QA
+        run: echo "I'm deploying your application to QA!"
+  
+  deploy-staging:
+    runs-on: [self-hosted, docker-runner]
+    needs: [ deploy-qa ]
+    steps:
+      - name: Deploy to Staging
+        run: echo "I'm deploying your application to Staging!"
+
+# Perhaps this would be a good place to add in your k6 test run within the pipeline...
+  run-k6-test:
+    uses: github-actions/load-testing/.github/workflows/run-k6.yml@v1
+    secrets: inherit
+    with:
+      path: "./script.js"
+      app: "jetk6"
+      environment: "staging-uk"
+      mode: cloud
+      cloud-project-id: "5448729"
+
+  deploy-prod:
+    runs-on: [self-hosted, docker-runner]
+    needs: [ deploy-staging, run-k6-test ]
+    steps:
+      - name: Deploy to Prod
+        run: echo "I'm deploying your application to Prod!"
